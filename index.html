@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Roleta & Chaves</title>
+<meta name="description" content="Roleta para sortear 1 ou mais pessoas de uma vez e chaveamento de torneio mata-mata (4, 8, 16, 32, 64, 128). Grátis, direto no navegador.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎲</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -92,6 +94,12 @@
   .hint{color:var(--muted);font-size:.85rem;margin:0 0 14px}
   .empty-state{color:var(--muted);text-align:center;padding:60px 20px}
   footer{text-align:center;color:var(--muted);font-size:.8rem;padding:24px}
+  footer a{color:var(--muted)}
+  .help{display:grid;gap:20px;max-width:820px;margin:0 auto}
+  .help p,.help li{line-height:1.6}
+  .help ol,.help ul{padding-left:22px;margin:8px 0}
+  .help .muted{color:var(--muted);font-size:.92rem}
+  @media(max-width:560px){nav button{padding:8px 12px;font-size:.9rem}}
 </style>
 </head>
 <body>
@@ -100,6 +108,7 @@
   <nav>
     <button class="active" data-tab="roleta">Roleta</button>
     <button data-tab="chaves">Chaves / Bracket</button>
+    <button data-tab="ajuda">Como usar</button>
   </nav>
 </header>
 
@@ -172,8 +181,51 @@
       </div>
     </div>
   </section>
+
+  <!-- ===================== AJUDA ===================== -->
+  <section id="ajuda" class="tab">
+    <div class="help">
+      <div class="card">
+        <h2>Para que serve</h2>
+        <p>Duas ferramentas para grupos, streams, aulas, eventos ou campeonatos entre amigos: uma <b>roleta</b> para sortear pessoas de forma justa e um <b>chaveamento</b> de mata-mata para organizar um torneio até o campeão.</p>
+        <p class="muted">Tudo roda no seu navegador. Nenhum dado é enviado para a internet; os nomes ficam salvos só neste navegador.</p>
+      </div>
+
+      <div class="card">
+        <h2>🎯 Roleta</h2>
+        <ol>
+          <li>Escreva <b>um nome por linha</b> em <i>Participantes</i>.</li>
+          <li>Em <i>Quantos sortear de uma vez?</i>, escolha quantas pessoas sortear.</li>
+          <li>Clique em <b>Girar</b>. A roleta gira uma vez por pessoa e ninguém sai repetido no mesmo sorteio.</li>
+          <li>Os sorteados aparecem em ordem (1º, 2º, 3º…) e ficam no histórico.</li>
+        </ol>
+        <ul class="muted">
+          <li><b>Remover sorteados da lista depois</b>: tira da lista quem saiu, para rodadas seguidas sem repetir.</li>
+          <li><b>Modo rápido</b>: sorteia na hora, sem animação.</li>
+          <li><b>Embaralhar</b>: mistura a ordem dos nomes.</li>
+          <li><b>Usar nas chaves →</b>: copia os nomes para a aba Chaves.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>🏆 Chaves / Bracket</h2>
+        <ol>
+          <li>Escreva <b>um nome por linha</b>. A quantidade precisa ser <b>exatamente 4, 8, 16, 32, 64 ou 128</b>; o site avisa quantos faltam ou sobram. Não existe BYE.</li>
+          <li>Deixe <i>Embaralhar posições</i> marcado para sortear os confrontos, ou desmarque para usar a ordem da lista.</li>
+          <li>Clique em <b>Gerar chaves</b>.</li>
+          <li>Em cada confronto, <b>clique em quem venceu</b>: ele fica verde e avança; quem perdeu fica riscado.</li>
+          <li>Errou? Clique no outro nome. As fases seguintes se corrigem sozinhas.</li>
+          <li>O campeão 🏆 aparece no centro, acima da Final.</li>
+        </ol>
+        <ul class="muted">
+          <li>A chave tem dois lados que se encontram na Final, no meio. Chaves grandes rolam para os lados.</li>
+          <li><b>Limpar resultados</b> apaga os vencedores e mantém os confrontos; <b>Gerar chaves</b> cria confrontos novos.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
 </main>
-<footer>Feito com ❤️ — tudo roda no seu navegador, nada é enviado.</footer>
+<footer>Feito com ❤️ — tudo roda no seu navegador, nada é enviado. · <a href="https://github.com/ItsBryFrost/roleta-e-chaves" target="_blank" rel="noopener">Código no GitHub</a></footer>
 
 <script>
 /* ---------- helpers ---------- */
