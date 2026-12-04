@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roleta & Chaves</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0f1117; --panel:#181b24; --panel2:#20242f; --line:#2c3140;
+    --text:#e9ecf3; --muted:#8b93a7; --accent:#ffb020; --accent2:#4f8cff;
+    --win:#2ecc71; --danger:#ff5a5f; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:'Space Grotesk',system-ui,sans-serif;min-height:100vh}
+  header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:18px 24px;border-bottom:1px solid var(--line);background:var(--panel)}
+  header h1{margin:0;font-size:1.35rem;letter-spacing:.5px}
+  header h1 span{color:var(--accent)}
+  nav{display:flex;gap:6px;background:var(--bg);padding:4px;border-radius:999px;border:1px solid var(--line)}
+  nav button{background:none;border:0;color:var(--muted);font:inherit;font-weight:500;padding:8px 18px;border-radius:999px;cursor:pointer}
+  nav button.active{background:var(--accent);color:#1a1300}
+  main{max-width:1400px;margin:0 auto;padding:24px 16px}
+  .tab{display:none}.tab.active{display:block}
+  .grid{display:grid;grid-template-columns:320px 1fr;gap:20px}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+  .card h2{margin:0 0 12px;font-size:1.05rem}
+  label{display:block;font-size:.85rem;color:var(--muted);margin:12px 0 6px}
+  textarea,input[type=number],select{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);font:inherit;border-radius:10px;padding:10px}
+  textarea{min-height:220px;resize:vertical;line-height:1.5}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .check{display:flex;align-items:center;gap:8px;font-size:.9rem;color:var(--text);margin:10px 0 0;cursor:pointer}
+  .btn{background:var(--accent);color:#1a1300;border:0;font:inherit;font-weight:700;padding:11px 18px;border-radius:10px;cursor:pointer;transition:transform .1s,opacity .2s}
+  .btn:hover{transform:translateY(-1px)}
+  .btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+  .btn.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line);font-weight:500}
+  .btn.block{width:100%;margin-top:14px}
+  .count{font-size:.8rem;color:var(--muted);margin-top:6px}
+  /* Wheel */
+  .wheel-wrap{display:flex;flex-direction:column;align-items:center;gap:18px}
+  .wheel-box{position:relative;width:min(520px,100%);aspect-ratio:1}
+  .wheel-box canvas{width:100%;height:100%;display:block}
+  .pointer{position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:18px solid transparent;border-right:18px solid transparent;border-top:34px solid var(--accent);filter:drop-shadow(0 3px 4px rgba(0,0,0,.5));z-index:2}
+  .results{width:100%;max-width:640px}
+  .results h3{margin:0 0 10px;font-size:1rem;color:var(--muted);font-weight:500}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;min-height:20px}
+  .chip{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:700;animation:pop .35s ease}
+  .chip b{color:var(--accent);margin-right:6px}
+  @keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+  .big-winner{font-size:clamp(1.4rem,4vw,2.2rem);font-weight:700;text-align:center;min-height:2.6rem;color:var(--accent)}
+  .history{font-size:.85rem;color:var(--muted);margin-top:14px;max-height:160px;overflow:auto}
+  .history div{padding:4px 0;border-bottom:1px dashed var(--line)}
+  /* Bracket */
+  .bracket-scroll{overflow-x:auto;padding-bottom:10px}
+  .bracket{display:flex;gap:36px;min-width:max-content;padding:8px 4px}
+  .round{display:flex;flex-direction:column;min-width:190px}
+  .round-title{text-align:center;font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px}
+  .round-matches{display:flex;flex-direction:column;justify-content:space-around;flex:1;gap:14px}
+  .match{background:var(--panel2);border:1px solid var(--line);border-radius:10px;overflow:hidden;position:relative}
+  .round:not(:last-child) .match::after{content:"";position:absolute;right:-37px;top:50%;width:36px;border-top:2px solid var(--line)}
+  .slot{display:flex;align-items:center;gap:8px;padding:9px 12px;cursor:pointer;font-size:.92rem;min-height:38px;transition:background .15s}
+  .slot+.slot{border-top:1px solid var(--line)}
+  .slot:hover:not(.empty):not(.bye){background:#2a3040}
+  .slot .seed{font-size:.7rem;color:var(--muted);width:18px;text-align:right}
+  .slot.winner{background:rgba(46,204,113,.16);color:var(--win);font-weight:700}
+  .slot.loser{color:var(--muted);text-decoration:line-through;opacity:.6}
+  .slot.empty{color:var(--muted);font-style:italic;cursor:default}
+  .slot.bye{color:var(--muted);font-style:italic;cursor:default;opacity:.5}
+  .champion{min-width:200px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+  .champion .trophy{font-size:3rem}
+  .champion .name{font-size:1.4rem;font-weight:700;color:var(--accent);margin-top:6px}
+  .hint{color:var(--muted);font-size:.85rem;margin:0 0 14px}
+  .empty-state{color:var(--muted);text-align:center;padding:60px 20px}
+  footer{text-align:center;color:var(--muted);font-size:.8rem;padding:24px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎲 Roleta <span>&</span> Chaves</h1>
+  <nav>
+    <button class="active" data-tab="roleta">Roleta</button>
+    <button data-tab="chaves">Chaves / Bracket</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ===================== ROLETA ===================== -->
+  <section id="roleta" class="tab active">
+    <div class="grid">
+      <div class="card">
+        <h2>Participantes</h2>
+        <label for="wheelNames">Um nome por linha</label>
+        <textarea id="wheelNames" placeholder="Ana&#10;Bruno&#10;Carla&#10;Diego"></textarea>
+        <div class="count" id="wheelCount">0 participantes</div>
+
+        <label for="pickCount">Quantos sortear de uma vez?</label>
+        <input type="number" id="pickCount" min="1" value="1">
+
+        <label class="check"><input type="checkbox" id="removeAfter"> Remover sorteados da lista depois</label>
+        <label class="check"><input type="checkbox" id="fastMode"> Modo rápido (sem animação)</label>
+
+        <button class="btn block" id="spinBtn">Girar 🎯</button>
+        <div class="row" style="margin-top:8px">
+          <button class="btn ghost" id="shuffleNames" style="flex:1">Embaralhar</button>
+          <button class="btn ghost" id="sendToBracket" style="flex:1">Usar nas chaves →</button>
+        </div>
+
+        <div class="history" id="history"></div>
+      </div>
+
+      <div class="card wheel-wrap">
+        <div class="wheel-box">
+          <div class="pointer"></div>
+          <canvas id="wheel" width="1040" height="1040"></canvas>
+        </div>
+        <div class="big-winner" id="bigWinner"></div>
+        <div class="results">
+          <h3 id="resultsTitle">Sorteados</h3>
+          <div class="chips" id="chips"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== CHAVES ===================== -->
+  <section id="chaves" class="tab">
+    <div class="grid">
+      <div class="card">
+        <h2>Competidores</h2>
+        <label for="bracketNames">Um nome por linha</label>
+        <textarea id="bracketNames" placeholder="Time A&#10;Time B&#10;Time C&#10;Time D"></textarea>
+        <div class="count" id="bracketCount">0 competidores</div>
+
+        <label for="bracketSize">Tamanho da chave</label>
+        <select id="bracketSize">
+          <option value="auto">Automático</option>
+          <option value="4">4</option>
+          <option value="8">8</option>
+          <option value="16">16</option>
+          <option value="32">32</option>
+          <option value="64">64</option>
+          <option value="128">128</option>
+        </select>
+
+        <label class="check"><input type="checkbox" id="shuffleBracket" checked> Embaralhar posições</label>
+
+        <button class="btn block" id="genBracket">Gerar chaves 🏆</button>
+        <button class="btn ghost block" id="resetResults" style="margin-top:8px">Limpar resultados</button>
+      </div>
+
+      <div class="card">
+        <p class="hint">Clique no nome de quem venceu cada confronto para avançá-lo. Clique de novo no outro para corrigir. Vagas vazias viram "BYE" (passa direto).</p>
+        <div class="bracket-scroll">
+          <div class="bracket" id="bracket">
+            <div class="empty-state">Adicione os competidores e clique em <b>Gerar chaves</b>.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>Feito com ❤️ — tudo roda no seu navegador, nada é enviado.</footer>
+
+<script>
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const parseNames = txt => txt.split('\n').map(s => s.trim()).filter(Boolean);
+const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+const escapeHtml = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+function showTab(name) {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('active', x.dataset.tab === name));
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.id === name));
+  store.set('tab', name);
+}
+
+/* =================================================
+   ROLETA
+================================================= */
+const COLORS = ['#ff6b6b','#ffb020','#4f8cff','#2ecc71','#a66cff','#ff8fab','#00c2d1','#f97316','#84cc16','#e879f9','#14b8a6','#facc15'];
+const canvas = $('wheel'), ctx = canvas.getContext('2d');
+let wheelItems = [];   // items currently on the wheel
+let rotation = 0;      // radians
+let spinning = false;
+
+function updateWheelFromText() {
+  wheelItems = parseNames($('wheelNames').value);
+  $('wheelCount').textContent = wheelItems.length + (wheelItems.length === 1 ? ' participante' : ' participantes');
+  $('pickCount').max = Math.max(1, wheelItems.length);
+  store.set('wheelNames', $('wheelNames').value);
+  drawWheel();
+}
+
+function drawWheel(highlight = -1) {
+  const W = canvas.width, c = W / 2, r = c - 10;
+  ctx.clearRect(0, 0, W, W);
+  const n = wheelItems.length;
+  if (!n) {
+    ctx.beginPath(); ctx.arc(c, c, r, 0, Math.PI * 2); ctx.fillStyle = '#20242f'; ctx.fill();
+    ctx.fillStyle = '#8b93a7'; ctx.font = '500 40px Space Grotesk, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('Adicione nomes', c, c);
+    return;
+  }
+  const seg = Math.PI * 2 / n;
+  for (let i = 0; i < n; i++) {
+    const start = rotation + i * seg - Math.PI / 2;
+    ctx.beginPath(); ctx.moveTo(c, c); ctx.arc(c, c, r, start, start + seg); ctx.closePath();
+    let col = COLORS[i % COLORS.length];
+    if (n % COLORS.length === 1 && i === n - 1) col = COLORS[5]; // avoid same color neighbours
+    ctx.fillStyle = col; ctx.globalAlpha = (highlight === -1 || highlight === i) ? 1 : 0.35; ctx.fill();
+    ctx.globalAlpha = 1; ctx.strokeStyle = '#0f1117'; ctx.lineWidth = 3; ctx.stroke();
+    // label
+    ctx.save(); ctx.translate(c, c); ctx.rotate(start + seg / 2);
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#111';
+    const size = Math.max(16, Math.min(44, 900 / n, seg * r * 0.55));
+    ctx.font = `700 ${size}px Space Grotesk, sans-serif`;
+    let label = wheelItems[i]; const maxW = r * 0.78;
+    while (ctx.measureText(label).width > maxW && label.length > 2) label = label.slice(0, -2) + '…';
+    ctx.fillText(label, r - 24, 0);
+    ctx.restore();
+  }
+  // hub
+  ctx.beginPath(); ctx.arc(c, c, 46, 0, Math.PI * 2); ctx.fillStyle = '#0f1117'; ctx.fill();
+  ctx.lineWidth = 6; ctx.strokeStyle = '#ffb020'; ctx.stroke();
+}
+
+function indexAtPointer() {
+  const n = wheelItems.length, seg = Math.PI * 2 / n;
+  // pointer at angle -PI/2 ; segment i covers rotation + i*seg - PI/2 ... +seg
+  let a = ((-rotation) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+  return Math.floor(a / seg) % n;
+}
+
+function spinOnce(fast) {
+  return new Promise(resolve => {
+    const n = wheelItems.length;
+    const target = Math.floor(Math.random() * n);
+    const seg = Math.PI * 2 / n;
+    // rotation such that pointer lands inside target segment (random offset within)
+    const offset = seg * (0.15 + Math.random() * 0.7);
+    const desired = -(target * seg + offset);
+    if (fast) { rotation = desired; drawWheel(); return resolve(indexAtPointer()); }
+    const spins = 5 + Math.floor(Math.random() * 3);
+    let end = desired;
+    while (end < rotation + spins * Math.PI * 2) end += Math.PI * 2;
+    const dur = 4200 + Math.random() * 1200, t0 = performance.now(), from = rotation;
+    const ease = t => 1 - Math.pow(1 - t, 4);
+    (function frame(now) {
+      const t = Math.min(1, (now - t0) / dur);
+      rotation = from + (end - from) * ease(t);
+      drawWheel();
+      if (t < 1) requestAnimationFrame(frame); else resolve(indexAtPointer());
+    })(t0);
+  });
+}
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function spin() {
+  if (spinning) return;
+  updateWheelFromText();
+  const original = wheelItems.slice();
+  let k = parseInt($('pickCount').value, 10) || 1;
+  if (!original.length) return;
+  k = Math.max(1, Math.min(k, original.length));
+  const fast = $('fastMode').checked;
+
+  spinning = true; setControls(false);
+  $('chips').innerHTML = ''; $('bigWinner').textContent = '';
+  $('resultsTitle').textContent = k > 1 ? `Sorteados (0/${k})` : 'Sorteado';
+  const winners = [];
+
+  for (let i = 0; i < k; i++) {
+    if (wheelItems.length === 1) { winners.push(wheelItems[0]); addChip(wheelItems[0], winners.length); break; }
+    const idx = await spinOnce(fast);
+    const name = wheelItems[idx];
+    winners.push(name);
+    drawWheel(idx);
+    $('bigWinner').textContent = '🎉 ' + name;
+    addChip(name, winners.length);
+    if (k > 1) $('resultsTitle').textContent = `Sorteados (${winners.length}/${k})`;
+    if (i < k - 1) {
+      await sleep(fast ? 60 : 900);
+      wheelItems.splice(idx, 1);   // no repeats within the same draw
+      drawWheel();
+    }
+  }
+  if (k > 1) $('bigWinner').textContent = `🎉 ${winners.length} sorteados!`;
+
+  // history
+  const time = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const h = document.createElement('div'); h.textContent = `${time} — ${winners.join(', ')}`;
+  $('history').prepend(h);
+
+  if ($('removeAfter').checked) {
+    const left = original.slice();
+    winners.forEach(w => { const i = left.indexOf(w); if (i > -1) left.splice(i, 1); });
+    $('wheelNames').value = left.join('\n');
+  }
+  await sleep(fast ? 0 : 600);
+  updateWheelFromText();
+  spinning = false; setControls(true);
+}
+
+function addChip(name, n) {
+  const el = document.createElement('div'); el.className = 'chip';
+  el.innerHTML = `<b>${n}º</b>${escapeHtml(name)}`;
+  $('chips').appendChild(el);
+}
+function setControls(on) { ['spinBtn','shuffleNames','sendToBracket','wheelNames','pickCount'].forEach(id => $(id).disabled = !on); }
+
+$('wheelNames').addEventListener('input', updateWheelFromText);
+$('spinBtn').onclick = spin;
+$('shuffleNames').onclick = () => { $('wheelNames').value = shuffle(parseNames($('wheelNames').value)).join('\n'); updateWheelFromText(); };
+$('sendToBracket').onclick = () => { $('bracketNames').value = $('wheelNames').value; updateBracketCount(); showTab('chaves'); };
+['removeAfter','fastMode'].forEach(id => { $(id).checked = store.get(id, false); $(id).onchange = () => store.set(id, $(id).checked); });
+
+/* =================================================
+   CHAVES / BRACKET
+================================================= */
+let bracket = null; // { size, rounds: [[{a,b,winner}]] }  players: {name, seed} | null
+
+function updateBracketCount() {
+  const n = parseNames($('bracketNames').value).length;
+  $('bracketCount').textContent = n + (n === 1 ? ' competidor' : ' competidores');
+  store.set('bracketNames', $('bracketNames').value);
+}
+
+function nextPow2(n) { let p = 2; while (p < n) p *= 2; return p; }
+
+function generateBracket() {
+  let names = parseNames($('bracketNames').value);
+  if (names.length < 2) { alert('Coloque pelo menos 2 competidores.'); return; }
+  if ($('shuffleBracket').checked) names = shuffle(names);
+  let size = $('bracketSize').value === 'auto' ? nextPow2(names.length) : parseInt($('bracketSize').value, 10);
+  if (size < names.length) {
+    if (!confirm(`A chave de ${size} é menor que ${names.length} competidores. Usar ${nextPow2(names.length)}?`)) return;
+    size = nextPow2(names.length);
+  }
+  const players = names.map((name, i) => ({ name, seed: i + 1 }));
+  const matchCount = size / 2;
+  const byes = size - players.length;
+  // spread BYE matches evenly so no BYE meets BYE
+  const byeSet = new Set();
+  for (let k = 0; k < byes; k++) byeSet.add(Math.floor(k * matchCount / byes));
+  const first = []; let p = 0;
+  for (let m = 0; m < matchCount; m++) {
+    const a = players[p++] || null;
+    const b = byeSet.has(m) ? null : (players[p++] || null);
+    first.push({ a, b, winner: null });
+  }
+  const rounds = [first];
+  for (let len = matchCount / 2; len >= 1; len /= 2) rounds.push(Array.from({ length: len }, () => ({ a: null, b: null, winner: null })));
+  bracket = { size, rounds };
+  // auto-advance byes
+  first.forEach((m, i) => { if (m.a && !m.b) setWinner(0, i, 'a', false); else if (!m.a && m.b) setWinner(0, i, 'b', false); });
+  saveBracket(); renderBracket();
+}
+
+function setWinner(r, m, side, render = true) {
+  const match = bracket.rounds[r][m];
+  const player = match[side];
+  if (!player) return;
+  match.winner = side;
+  propagate(r, m, player);
+  if (render) { saveBracket(); renderBracket(); }
+}
+
+function propagate(r, m, player) {
+  if (r + 1 >= bracket.rounds.length) return;
+  const next = bracket.rounds[r + 1][Math.floor(m / 2)];
+  const slot = m % 2 === 0 ? 'a' : 'b';
+  const same = next[slot] && player && next[slot].seed === player.seed;
+  if (same) return;
+  next[slot] = player;
+  // a different player arrived: the next match's result is no longer valid
+  if (next.winner) { next.winner = null; clearFrom(r + 1, Math.floor(m / 2)); }
+}
+
+// match (r,m) has no winner anymore: remove its player from the following rounds
+function clearFrom(r, m) {
+  if (r + 1 >= bracket.rounds.length) return;
+  const nm = Math.floor(m / 2), next = bracket.rounds[r + 1][nm];
+  next[m % 2 === 0 ? 'a' : 'b'] = null;
+  if (next.winner) { next.winner = null; clearFrom(r + 1, nm); }
+}
+
+function roundName(r, total) {
+  const left = total - r; // matches remaining depth
+  if (left === 1) return 'Final';
+  if (left === 2) return 'Semifinal';
+  if (left === 3) return 'Quartas';
+  if (left === 4) return 'Oitavas';
+  return `Rodada ${r + 1}`;
+}
+
+function renderBracket() {
+  const el = $('bracket');
+  if (!bracket) { el.innerHTML = '<div class="empty-state">Adicione os competidores e clique em <b>Gerar chaves</b>.</div>'; return; }
+  const total = bracket.rounds.length;
+  let html = '';
+  bracket.rounds.forEach((round, r) => {
+    html += `<div class="round"><div class="round-title">${roundName(r, total)}</div><div class="round-matches">`;
+    round.forEach((match, m) => {
+      html += `<div class="match">`;
+      ['a', 'b'].forEach(side => {
+        const pl = match[side];
+        const isBye = r === 0 && !pl;
+        let cls = 'slot';
+        if (!pl) cls += isBye ? ' bye' : ' empty';
+        else if (match.winner === side) cls += ' winner';
+        else if (match.winner) cls += ' loser';
+        const label = pl ? escapeHtml(pl.name) : (isBye ? 'BYE' : 'a definir');
+        const seed = pl ? pl.seed : '';
+        const clickable = pl && match.a && match.b;
+        html += `<div class="${cls}" ${clickable ? `data-r="${r}" data-m="${m}" data-s="${side}"` : ''}><span class="seed">${seed}</span><span>${label}</span></div>`;
+      });
+      html += `</div>`;
+    });
+    html += `</div></div>`;
+  });
+  const final = bracket.rounds[total - 1][0];
+  const champ = final.winner ? final[final.winner] : null;
+  html += `<div class="champion"><div class="trophy">🏆</div><div class="round-title">Campeão</div><div class="name">${champ ? escapeHtml(champ.name) : '—'}</div></div>`;
+  el.innerHTML = html;
+}
+
+$('bracket').addEventListener('click', e => {
+  const s = e.target.closest('.slot[data-r]');
+  if (!s) return;
+  setWinner(+s.dataset.r, +s.dataset.m, s.dataset.s);
+});
+
+function resetResults() {
+  if (!bracket) return;
+  const first = bracket.rounds[0].map(m => ({ a: m.a, b: m.b, winner: null }));
+  bracket.rounds = [first, ...bracket.rounds.slice(1).map(r => r.map(() => ({ a: null, b: null, winner: null })))];
+  first.forEach((m, i) => { if (m.a && !m.b) setWinner(0, i, 'a', false); else if (!m.a && m.b) setWinner(0, i, 'b', false); });
+  saveBracket(); renderBracket();
+}
+
+function saveBracket() { store.set('bracket', bracket); }
+
+$('bracketNames').addEventListener('input', updateBracketCount);
+$('genBracket').onclick = () => {
+  if (bracket && bracket.rounds.some(r => r.some(m => m.winner && m.a && m.b)) && !confirm('Gerar novas chaves vai apagar os resultados atuais. Continuar?')) return;
+  generateBracket();
+};
+$('resetResults').onclick = () => { if (confirm('Limpar todos os resultados?')) resetResults(); };
+
+/* ---------- init ---------- */
+$('wheelNames').value = store.get('wheelNames', 'Ana\nBruno\nCarla\nDiego\nEduarda\nFelipe\nGabi\nHugo');
+$('bracketNames').value = store.get('bracketNames', '');
+bracket = store.get('bracket', null);
+updateWheelFromText(); updateBracketCount(); renderBracket();
+showTab(store.get('tab', 'roleta'));
+document.fonts && document.fonts.ready.then(() => drawWheel());
+</script>
+</body>
+</html>
