@@ -24,6 +24,11 @@
   .tab{display:none}.tab.active{display:block}
   .grid{display:grid;grid-template-columns:320px 1fr;gap:20px}
   @media(max-width:860px){.grid{grid-template-columns:1fr}}
+  .grid>*{min-width:0}
+  .grid.stack{grid-template-columns:1fr}
+  .setup{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
+  .setup textarea{min-height:150px}
+  @media(max-width:700px){.setup{grid-template-columns:1fr}}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
   .card h2{margin:0 0 12px;font-size:1.05rem}
   label{display:block;font-size:.85rem;color:var(--muted);margin:12px 0 6px}
@@ -53,13 +58,26 @@
   .history div{padding:4px 0;border-bottom:1px dashed var(--line)}
   /* Bracket */
   .bracket-scroll{overflow-x:auto;padding-bottom:10px}
-  .bracket{display:flex;gap:36px;min-width:max-content;padding:8px 4px}
-  .round{display:flex;flex-direction:column;min-width:190px}
-  .round-title{text-align:center;font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px}
-  .round-matches{display:flex;flex-direction:column;justify-content:space-around;flex:1;gap:14px}
-  .match{background:var(--panel2);border:1px solid var(--line);border-radius:10px;overflow:hidden;position:relative}
-  .round:not(:last-child) .match::after{content:"";position:absolute;right:-37px;top:50%;width:36px;border-top:2px solid var(--line)}
-  .slot{display:flex;align-items:center;gap:8px;padding:9px 12px;cursor:pointer;font-size:.92rem;min-height:38px;transition:background .15s}
+  .bracket{display:flex;gap:32px;min-width:max-content;padding:8px 4px;margin:0 auto}
+  .round{display:flex;flex-direction:column;width:170px}
+  .round-title{text-align:center;font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;height:16px}
+  .round-matches{display:flex;flex-direction:column;flex:1}
+  .cell{flex:1;display:flex;align-items:center;position:relative;padding:5px 0}
+  .match{background:var(--panel2);border:1px solid var(--line);border-radius:10px;overflow:hidden;position:relative;width:100%;z-index:1}
+  /* connector lines: elbow from each pair of matches into the next round */
+  .feeds .cell::after{content:"";position:absolute;width:16px;border-color:var(--line);border-style:solid;border-width:0}
+  .feeds.left .cell::after{right:-16px;border-right-width:2px}
+  .feeds.right .cell::after{left:-16px;border-left-width:2px}
+  .feeds .cell:nth-child(odd)::after{top:50%;bottom:0;border-top-width:2px}
+  .feeds .cell:nth-child(even)::after{top:0;bottom:50%;border-bottom-width:2px}
+  .fed .cell::before{content:"";position:absolute;top:50%;width:16px;border-top:2px solid var(--line)}
+  .fed.left .cell::before{left:-16px}
+  .fed.right .cell::before{right:-16px}
+  .final .cell::before,.final .cell::after{content:"";position:absolute;top:50%;width:32px;border-top:2px solid var(--line)}
+  .final .cell::before{left:-32px}
+  .final .cell::after{right:-32px}
+  .final .champ-box{position:absolute;left:0;right:0;bottom:calc(50% + 48px);text-align:center}
+  .slot{display:flex;align-items:center;gap:8px;padding:7px 10px;cursor:pointer;font-size:.88rem;min-height:34px;transition:background .15s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .slot+.slot{border-top:1px solid var(--line)}
   .slot:hover:not(.empty):not(.bye){background:#2a3040}
   .slot .seed{font-size:.7rem;color:var(--muted);width:18px;text-align:right}
@@ -69,9 +87,8 @@
   .size-status{font-size:.85rem;margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--panel2);border:1px solid var(--line)}
   .size-status.ok{color:var(--win);border-color:rgba(46,204,113,.4)}
   .size-status.bad{color:var(--accent)}
-  .champion{min-width:200px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
-  .champion .trophy{font-size:3rem}
-  .champion .name{font-size:1.4rem;font-weight:700;color:var(--accent);margin-top:6px}
+  .champ-box .trophy{font-size:2.4rem}
+  .champ-box .name{font-size:1.2rem;font-weight:700;color:var(--accent);margin-top:4px;word-break:break-word}
   .hint{color:var(--muted);font-size:.85rem;margin:0 0 14px}
   .empty-state{color:var(--muted);text-align:center;padding:60px 20px}
   footer{text-align:center;color:var(--muted);font-size:.8rem;padding:24px}
@@ -127,18 +144,22 @@
 
   <!-- ===================== CHAVES ===================== -->
   <section id="chaves" class="tab">
-    <div class="grid">
+    <div class="grid stack">
       <div class="card">
         <h2>Competidores</h2>
-        <label for="bracketNames">Um nome por linha</label>
-        <textarea id="bracketNames" placeholder="Time A&#10;Time B&#10;Time C&#10;Time D"></textarea>
-        <div class="count" id="bracketCount">0 competidores</div>
-        <div class="size-status" id="sizeStatus"></div>
-
-        <label class="check"><input type="checkbox" id="shuffleBracket" checked> Embaralhar posições</label>
-
-        <button class="btn block" id="genBracket">Gerar chaves 🏆</button>
-        <button class="btn ghost block" id="resetResults" style="margin-top:8px">Limpar resultados</button>
+        <div class="setup">
+          <div>
+            <label for="bracketNames">Um nome por linha</label>
+            <textarea id="bracketNames" placeholder="Time A&#10;Time B&#10;Time C&#10;Time D"></textarea>
+          </div>
+          <div>
+            <div class="count" id="bracketCount" style="margin-top:34px">0 competidores</div>
+            <div class="size-status" id="sizeStatus"></div>
+            <label class="check"><input type="checkbox" id="shuffleBracket" checked> Embaralhar posições</label>
+            <button class="btn block" id="genBracket">Gerar chaves 🏆</button>
+            <button class="btn ghost block" id="resetResults" style="margin-top:8px">Limpar resultados</button>
+          </div>
+        </div>
       </div>
 
       <div class="card">
@@ -394,29 +415,41 @@ function renderBracket() {
   const el = $('bracket');
   if (!bracket) { el.innerHTML = '<div class="empty-state">Adicione os competidores e clique em <b>Gerar chaves</b>.</div>'; return; }
   const total = bracket.rounds.length;
-  let html = '';
-  bracket.rounds.forEach((round, r) => {
-    html += `<div class="round"><div class="round-title">${roundName(r, total)}</div><div class="round-matches">`;
-    round.forEach((match, m) => {
-      html += `<div class="match">`;
-      ['a', 'b'].forEach(side => {
-        const pl = match[side];
-        let cls = 'slot';
-        if (!pl) cls += ' empty';
-        else if (match.winner === side) cls += ' winner';
-        else if (match.winner) cls += ' loser';
-        const label = pl ? escapeHtml(pl.name) : 'a definir';
-        const seed = pl ? pl.seed : '';
-        const clickable = pl && match.a && match.b;
-        html += `<div class="${cls}" ${clickable ? `data-r="${r}" data-m="${m}" data-s="${side}"` : ''}><span class="seed">${seed}</span><span>${label}</span></div>`;
-      });
-      html += `</div>`;
+
+  const matchHtml = (r, m) => {
+    const match = bracket.rounds[r][m];
+    let h = `<div class="match">`;
+    ['a', 'b'].forEach(side => {
+      const pl = match[side];
+      let cls = 'slot';
+      if (!pl) cls += ' empty';
+      else if (match.winner === side) cls += ' winner';
+      else if (match.winner) cls += ' loser';
+      const label = pl ? escapeHtml(pl.name) : 'a definir';
+      const clickable = pl && match.a && match.b;
+      h += `<div class="${cls}" ${clickable ? `data-r="${r}" data-m="${m}" data-s="${side}"` : ''} title="${pl ? escapeHtml(pl.name) : ''}"><span class="seed">${pl ? pl.seed : ''}</span><span>${label}</span></div>`;
     });
-    html += `</div></div>`;
-  });
+    return h + `</div>`;
+  };
+
+  // one column of one half: matches [from, to) of round r
+  const column = (r, half) => {
+    const len = bracket.rounds[r].length, from = half === 'left' ? 0 : len / 2;
+    const cls = ['round', half, r < total - 2 ? 'feeds' : '', r > 0 ? 'fed' : ''].join(' ');
+    let h = `<div class="${cls}"><div class="round-title">${roundName(r, total)}</div><div class="round-matches">`;
+    for (let m = from; m < from + len / 2; m++) h += `<div class="cell">${matchHtml(r, m)}</div>`;
+    return h + `</div></div>`;
+  };
+
+  let html = '';
+  for (let r = 0; r < total - 1; r++) html += column(r, 'left');
   const final = bracket.rounds[total - 1][0];
   const champ = final.winner ? final[final.winner] : null;
-  html += `<div class="champion"><div class="trophy">🏆</div><div class="round-title">Campeão</div><div class="name">${champ ? escapeHtml(champ.name) : '—'}</div></div>`;
+  html += `<div class="round final"><div class="round-title">Final</div><div class="round-matches"><div class="cell">
+    <div class="champ-box"><div class="trophy">🏆</div><div class="name">${champ ? escapeHtml(champ.name) : '—'}</div></div>
+    ${matchHtml(total - 1, 0)}
+  </div></div></div>`;
+  for (let r = total - 2; r >= 0; r--) html += column(r, 'right');
   el.innerHTML = html;
 }
 
