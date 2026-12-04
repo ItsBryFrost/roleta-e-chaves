@@ -66,7 +66,9 @@
   .slot.winner{background:rgba(46,204,113,.16);color:var(--win);font-weight:700}
   .slot.loser{color:var(--muted);text-decoration:line-through;opacity:.6}
   .slot.empty{color:var(--muted);font-style:italic;cursor:default}
-  .slot.bye{color:var(--muted);font-style:italic;cursor:default;opacity:.5}
+  .size-status{font-size:.85rem;margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--panel2);border:1px solid var(--line)}
+  .size-status.ok{color:var(--win);border-color:rgba(46,204,113,.4)}
+  .size-status.bad{color:var(--accent)}
   .champion{min-width:200px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
   .champion .trophy{font-size:3rem}
   .champion .name{font-size:1.4rem;font-weight:700;color:var(--accent);margin-top:6px}
@@ -131,17 +133,7 @@
         <label for="bracketNames">Um nome por linha</label>
         <textarea id="bracketNames" placeholder="Time A&#10;Time B&#10;Time C&#10;Time D"></textarea>
         <div class="count" id="bracketCount">0 competidores</div>
-
-        <label for="bracketSize">Tamanho da chave</label>
-        <select id="bracketSize">
-          <option value="auto">Automático</option>
-          <option value="4">4</option>
-          <option value="8">8</option>
-          <option value="16">16</option>
-          <option value="32">32</option>
-          <option value="64">64</option>
-          <option value="128">128</option>
-        </select>
+        <div class="size-status" id="sizeStatus"></div>
 
         <label class="check"><input type="checkbox" id="shuffleBracket" checked> Embaralhar posições</label>
 
@@ -150,7 +142,7 @@
       </div>
 
       <div class="card">
-        <p class="hint">Clique no nome de quem venceu cada confronto para avançá-lo. Clique de novo no outro para corrigir. Vagas vazias viram "BYE" (passa direto).</p>
+        <p class="hint">A chave precisa ter exatamente 4, 8, 16, 32, 64 ou 128 nomes. Clique no nome de quem venceu cada confronto para avançá-lo; quem perde fica riscado. Clique no outro nome para corrigir.</p>
         <div class="bracket-scroll">
           <div class="bracket" id="bracket">
             <div class="empty-state">Adicione os competidores e clique em <b>Gerar chaves</b>.</div>
@@ -330,37 +322,34 @@ let bracket = null; // { size, rounds: [[{a,b,winner}]] }  players: {name, seed}
 function updateBracketCount() {
   const n = parseNames($('bracketNames').value).length;
   $('bracketCount').textContent = n + (n === 1 ? ' competidor' : ' competidores');
+  const st = sizeCheck(n), el = $('sizeStatus');
+  el.textContent = st.msg; el.className = 'size-status ' + (st.ok ? 'ok' : 'bad');
+  $('genBracket').disabled = !st.ok;
   store.set('bracketNames', $('bracketNames').value);
 }
 
-function nextPow2(n) { let p = 2; while (p < n) p *= 2; return p; }
+const SIZES = [4, 8, 16, 32, 64, 128];
+function sizeCheck(n) {
+  if (SIZES.includes(n)) return { ok: true, msg: `✓ Chave de ${n}` };
+  if (n > 128) return { ok: false, msg: `Máximo de 128 nomes. Remova ${n - 128}.` };
+  const up = SIZES.find(s => s > n), down = [...SIZES].reverse().find(s => s < n);
+  let msg = `Faltam ${up - n} para fechar uma chave de ${up}`;
+  if (down) msg += ` (ou remova ${n - down} para ${down})`;
+  return { ok: false, msg: msg + '.' };
+}
 
 function generateBracket() {
   let names = parseNames($('bracketNames').value);
-  if (names.length < 2) { alert('Coloque pelo menos 2 competidores.'); return; }
+  const st = sizeCheck(names.length);
+  if (!st.ok) { alert(st.msg); return; }
   if ($('shuffleBracket').checked) names = shuffle(names);
-  let size = $('bracketSize').value === 'auto' ? nextPow2(names.length) : parseInt($('bracketSize').value, 10);
-  if (size < names.length) {
-    if (!confirm(`A chave de ${size} é menor que ${names.length} competidores. Usar ${nextPow2(names.length)}?`)) return;
-    size = nextPow2(names.length);
-  }
+  const size = names.length;
   const players = names.map((name, i) => ({ name, seed: i + 1 }));
-  const matchCount = size / 2;
-  const byes = size - players.length;
-  // spread BYE matches evenly so no BYE meets BYE
-  const byeSet = new Set();
-  for (let k = 0; k < byes; k++) byeSet.add(Math.floor(k * matchCount / byes));
-  const first = []; let p = 0;
-  for (let m = 0; m < matchCount; m++) {
-    const a = players[p++] || null;
-    const b = byeSet.has(m) ? null : (players[p++] || null);
-    first.push({ a, b, winner: null });
-  }
+  const first = [];
+  for (let m = 0; m < size / 2; m++) first.push({ a: players[2 * m], b: players[2 * m + 1], winner: null });
   const rounds = [first];
-  for (let len = matchCount / 2; len >= 1; len /= 2) rounds.push(Array.from({ length: len }, () => ({ a: null, b: null, winner: null })));
+  for (let len = size / 4; len >= 1; len /= 2) rounds.push(Array.from({ length: len }, () => ({ a: null, b: null, winner: null })));
   bracket = { size, rounds };
-  // auto-advance byes
-  first.forEach((m, i) => { if (m.a && !m.b) setWinner(0, i, 'a', false); else if (!m.a && m.b) setWinner(0, i, 'b', false); });
   saveBracket(); renderBracket();
 }
 
@@ -412,12 +401,11 @@ function renderBracket() {
       html += `<div class="match">`;
       ['a', 'b'].forEach(side => {
         const pl = match[side];
-        const isBye = r === 0 && !pl;
         let cls = 'slot';
-        if (!pl) cls += isBye ? ' bye' : ' empty';
+        if (!pl) cls += ' empty';
         else if (match.winner === side) cls += ' winner';
         else if (match.winner) cls += ' loser';
-        const label = pl ? escapeHtml(pl.name) : (isBye ? 'BYE' : 'a definir');
+        const label = pl ? escapeHtml(pl.name) : 'a definir';
         const seed = pl ? pl.seed : '';
         const clickable = pl && match.a && match.b;
         html += `<div class="${cls}" ${clickable ? `data-r="${r}" data-m="${m}" data-s="${side}"` : ''}><span class="seed">${seed}</span><span>${label}</span></div>`;
@@ -442,7 +430,6 @@ function resetResults() {
   if (!bracket) return;
   const first = bracket.rounds[0].map(m => ({ a: m.a, b: m.b, winner: null }));
   bracket.rounds = [first, ...bracket.rounds.slice(1).map(r => r.map(() => ({ a: null, b: null, winner: null })))];
-  first.forEach((m, i) => { if (m.a && !m.b) setWinner(0, i, 'a', false); else if (!m.a && m.b) setWinner(0, i, 'b', false); });
   saveBracket(); renderBracket();
 }
 
@@ -459,6 +446,8 @@ $('resetResults').onclick = () => { if (confirm('Limpar todos os resultados?')) 
 $('wheelNames').value = store.get('wheelNames', 'Ana\nBruno\nCarla\nDiego\nEduarda\nFelipe\nGabi\nHugo');
 $('bracketNames').value = store.get('bracketNames', '');
 bracket = store.get('bracket', null);
+// discard brackets saved by the old version (with BYEs / uneven sizes)
+if (bracket && (!SIZES.includes(bracket.size) || bracket.rounds[0].some(m => !m.a || !m.b))) bracket = null;
 updateWheelFromText(); updateBracketCount(); renderBracket();
 showTab(store.get('tab', 'roleta'));
 document.fonts && document.fonts.ready.then(() => drawWheel());
