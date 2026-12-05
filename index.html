@@ -91,7 +91,7 @@
   .final .cell::before{left:-32px}
   .final .cell::after{right:-32px}
   .bracket .round-matches{min-height:340px}  /* room above the final for the trophy, even with 4–8 names */
-  .final .champ-box{position:absolute;left:0;right:0;bottom:calc(50% + 64px);text-align:center}
+  .champ-box{position:absolute;left:0;right:0;bottom:calc(50% + 64px);text-align:center}
   .slot{display:flex;align-items:center;gap:8px;padding:7px 10px;cursor:pointer;font-size:.88rem;min-height:34px;transition:background .15s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .slot+.slot{border-top:1px solid var(--line)}
   .slot:hover:not(.empty):not(.bye){background:#2a3040}
@@ -257,7 +257,7 @@
           <li>O campeão 🏆 aparece no centro, acima da Final.</li>
         </ol>
         <ul class="muted">
-          <li>A chave tem dois lados que se encontram na Final, no meio. Chaves grandes rolam para os lados.</li>
+          <li>Até 16 nomes, a chave vai da esquerda para a direita. Com 32 ou mais, ela fica dos dois lados e se encontra na Final, no meio. Chaves grandes rolam para os lados.</li>
           <li><b>Limpar resultados</b> apaga os vencedores e mantém os confrontos; <b>Gerar chaves</b> cria confrontos novos.</li>
         </ul>
       </div>
@@ -454,6 +454,7 @@ function updateBracketCount() {
 }
 
 const SIZES = [4, 8, 16, 32, 64, 128];
+const ONE_SIDED_MAX = 16;   // up to this many names the bracket reads left to right
 function sizeCheck(n) {
   if (SIZES.includes(n)) return { ok: true, msg: `✓ Chave de ${n}` };
   if (n > 128) return { ok: false, msg: `Máximo de 128 nomes. Remova ${n - 128}.` };
@@ -541,24 +542,33 @@ function renderBracket() {
     return h + `</div>`;
   };
 
-  // one column of one half: matches [from, to) of round r
+  // Small brackets read left to right; from 32 names on, the gaps get too big,
+  // so the bracket splits into two halves that meet at the final in the middle.
+  const twoSided = bracket.rounds[0].length * 2 > ONE_SIDED_MAX;
+
+  // one column: all matches of round r, or one half of them (two-sided)
   const column = (r, half) => {
-    const len = bracket.rounds[r].length, from = half === 'left' ? 0 : len / 2;
-    const cls = ['round', half, r < total - 2 ? 'feeds' : '', r > 0 ? 'fed' : ''].join(' ');
+    const len = bracket.rounds[r].length;
+    const from = half === 'right' ? len / 2 : 0, count = twoSided ? len / 2 : len;
+    const lastBeforeFinal = r === total - 2;
+    const cls = ['round', half, (twoSided && lastBeforeFinal) ? '' : 'feeds', r > 0 ? 'fed' : ''].join(' ');
     let h = `<div class="${cls}"><div class="round-title">${roundName(r, total)}</div><div class="round-matches">`;
-    for (let m = from; m < from + len / 2; m++) h += `<div class="cell">${matchHtml(r, m)}</div>`;
+    for (let m = from; m < from + count; m++) h += `<div class="cell">${matchHtml(r, m)}</div>`;
     return h + `</div></div>`;
   };
 
-  let html = '';
-  for (let r = 0; r < total - 1; r++) html += column(r, 'left');
   const final = bracket.rounds[total - 1][0];
   const champ = final.winner ? final[final.winner] : null;
-  html += `<div class="round final"><div class="round-title">Final</div><div class="round-matches"><div class="cell">
+  const finalCls = twoSided ? 'round final' : 'round left fed';
+  const finalCol = `<div class="${finalCls}"><div class="round-title">Final</div><div class="round-matches"><div class="cell">
     <div class="champ-box"><div class="trophy">🏆</div><div class="name">${champ ? escapeHtml(champ.name) : '—'}</div></div>
     ${matchHtml(total - 1, 0)}
   </div></div></div>`;
-  for (let r = total - 2; r >= 0; r--) html += column(r, 'right');
+
+  let html = '';
+  for (let r = 0; r < total - 1; r++) html += column(r, 'left');
+  html += finalCol;
+  if (twoSided) for (let r = total - 2; r >= 0; r--) html += column(r, 'right');
   el.innerHTML = html;
 }
 

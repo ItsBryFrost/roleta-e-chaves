@@ -57,7 +57,8 @@ Tudo roda no seu navegador. Os nomes ficam salvos só no seu próprio navegador;
 
 ### Como a chave é organizada
 
-- A chave é **dos dois lados**: metade dos participantes à esquerda, metade à direita, e os dois lados se encontram na **Final, no meio**.
+- Com **até 16 nomes**, a chave vai da **esquerda para a direita**, terminando na Final.
+- Com **32 nomes ou mais**, a chave fica **dos dois lados**: metade dos participantes à esquerda, metade à direita, e os dois lados se encontram na **Final, no meio**. Assim ela não fica alta demais nem com espaços enormes entre os confrontos.
 - As fases recebem nomes automaticamente: **Rodada 1 → Oitavas → Quartas → Semifinal → Final**.
 - Linhas ligam cada par de confrontos ao jogo seguinte.
 - Chaves grandes (32+) podem ser roladas para os lados dentro da área da chave.
@@ -125,4 +126,4 @@ Qualquer commit enviado para a branch `main` é publicado automaticamente pelo G
 
 ## English (short)
 
-**Roleta & Chaves** is a free, client-side web app with two tools: a **spinning wheel picker** that can draw one or several people at once without repeats, and a **single-elimination tournament bracket** for exactly 4/8/16/32/64/128 entrants (no byes), laid out on two sides meeting at the final. Click a name to advance the winner; click the other name to correct. **Live sessions** let you share a 6-letter code so others watch the bracket update in real time while only the creator can edit (peer-to-peer via PeerJS; the creator keeps their tab open). Everything else is stored locally in your browser. Live at https://itsbryfrost.github.io/roleta-e-chaves/
+**Roleta & Chaves** is a free, client-side web app with two tools: a **spinning wheel picker** that can draw one or several people at once without repeats, and a **single-elimination tournament bracket** for exactly 4/8/16/32/64/128 entrants (no byes), drawn left to right for up to 16 entrants and on two sides meeting at the final for 32+. Click a name to advance the winner; click the other name to correct. **Live sessions** let you share a 6-letter code so others watch the bracket update in real time while only the creator can edit (peer-to-peer via PeerJS; the creator keeps their tab open). Everything else is stored locally in your browser. Live at https://itsbryfrost.github.io/roleta-e-chaves/
