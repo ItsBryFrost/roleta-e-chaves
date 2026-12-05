@@ -27,6 +27,18 @@
   .grid{display:grid;grid-template-columns:320px 1fr;gap:20px}
   @media(max-width:860px){.grid{grid-template-columns:1fr}}
   .grid>*{min-width:0}
+  .live-row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+  .live-row[hidden]{display:none}
+  .live-info{display:flex;flex-direction:column;gap:3px}
+  .live-info .muted{color:var(--muted);font-size:.88rem}
+  .live-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .live-actions input{width:120px;background:var(--panel2);border:1px solid var(--line);color:var(--text);font:inherit;font-weight:700;letter-spacing:3px;text-transform:uppercase;border-radius:10px;padding:10px;text-align:center}
+  .live-code{font-size:1.5rem;font-weight:700;letter-spacing:4px;color:var(--accent);background:var(--panel2);border:1px dashed var(--accent);border-radius:10px;padding:4px 14px}
+  .live-card.on{border-color:rgba(255,90,95,.5)}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--danger);margin-right:6px;animation:blink 1.2s infinite}
+  @keyframes blink{50%{opacity:.25}}
+  .viewing .slot{cursor:default}
+  .viewing .slot:hover{background:inherit}
   .grid.stack{grid-template-columns:1fr}
   .setup{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
   .setup textarea{min-height:150px}
@@ -154,7 +166,32 @@
   <!-- ===================== CHAVES ===================== -->
   <section id="chaves" class="tab">
     <div class="grid stack">
-      <div class="card">
+      <div class="card live-card">
+        <div id="liveOff" class="live-row">
+          <div class="live-info">
+            <b>📡 Sessão ao vivo</b>
+            <span class="muted">Quem tiver o código assiste à chave em tempo real. Só quem criou pode alterar.</span>
+          </div>
+          <div class="live-actions">
+            <button class="btn" id="createSession">Criar sessão</button>
+            <input id="joinCode" placeholder="CÓDIGO" maxlength="6" autocomplete="off" spellcheck="false">
+            <button class="btn ghost" id="joinBtn">Entrar</button>
+          </div>
+        </div>
+        <div id="liveOn" class="live-row" hidden>
+          <div class="live-info">
+            <b id="liveStatus"></b>
+            <span class="muted" id="liveSub"></span>
+          </div>
+          <div class="live-actions">
+            <span class="live-code" id="liveCode"></span>
+            <button class="btn ghost" id="copyLink">Copiar link</button>
+            <button class="btn ghost" id="leaveSession">Sair</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="setupCard">
         <h2>Competidores</h2>
         <div class="setup">
           <div>
@@ -172,7 +209,8 @@
       </div>
 
       <div class="card">
-        <p class="hint">A chave precisa ter exatamente 4, 8, 16, 32, 64 ou 128 nomes. Clique no nome de quem venceu cada confronto para avançá-lo; quem perde fica riscado. Clique no outro nome para corrigir.</p>
+        <p class="hint" id="viewerHint" hidden>👀 Você está assistindo. A chave atualiza sozinha quando o criador marca um vencedor.</p>
+        <p class="hint" id="editHint">A chave precisa ter exatamente 4, 8, 16, 32, 64 ou 128 nomes. Clique no nome de quem venceu cada confronto para avançá-lo; quem perde fica riscado. Clique no outro nome para corrigir.</p>
         <div class="bracket-scroll">
           <div class="bracket" id="bracket">
             <div class="empty-state">Adicione os competidores e clique em <b>Gerar chaves</b>.</div>
@@ -222,11 +260,24 @@
           <li><b>Limpar resultados</b> apaga os vencedores e mantém os confrontos; <b>Gerar chaves</b> cria confrontos novos.</li>
         </ul>
       </div>
+
+      <div class="card">
+        <h2>📡 Sessão ao vivo</h2>
+        <p><b>Para criar:</b> na aba Chaves, clique em <b>Criar sessão</b>. Aparece um código de 6 letras. Mande o código ou use <b>Copiar link</b> e envie o link.</p>
+        <p><b>Para assistir:</b> abra o link, ou digite o código na aba Chaves e clique em <b>Entrar</b>. A chave aparece e atualiza sozinha a cada vencedor marcado.</p>
+        <ul class="muted">
+          <li>Só quem criou a sessão pode mudar a chave. Quem assiste não consegue clicar em nada.</li>
+          <li>A sessão funciona direto entre os navegadores: <b>quem criou precisa manter a aba aberta</b>. Se recarregar a página, a sessão volta com o mesmo código e os espectadores reconectam sozinhos.</li>
+          <li>Clique em <b>Encerrar</b> para finalizar; quem estiver assistindo é avisado.</li>
+          <li>Em algumas redes muito restritas (Wi-Fi corporativo, alguns 4G), a conexão pode não funcionar.</li>
+        </ul>
+      </div>
     </div>
   </section>
 </main>
-<footer>Feito com ❤️ — tudo roda no seu navegador, nada é enviado. · <a href="https://github.com/ItsBryFrost/roleta-e-chaves" target="_blank" rel="noopener">Código no GitHub</a></footer>
+<footer>Feito com ❤️ — tudo roda no seu navegador. ·<a href="https://github.com/ItsBryFrost/roleta-e-chaves" target="_blank" rel="noopener">Código no GitHub</a></footer>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script>
 /* ---------- helpers ---------- */
 const $ = id => document.getElementById(id);
@@ -465,7 +516,12 @@ function roundName(r, total) {
 
 function renderBracket() {
   const el = $('bracket');
-  if (!bracket) { el.innerHTML = '<div class="empty-state">Adicione os competidores e clique em <b>Gerar chaves</b>.</div>'; return; }
+  if (!bracket) {
+    el.innerHTML = isViewer()
+      ? '<div class="empty-state">Aguardando o criador da sessão gerar as chaves…</div>'
+      : '<div class="empty-state">Adicione os competidores e clique em <b>Gerar chaves</b>.</div>';
+    return;
+  }
   const total = bracket.rounds.length;
 
   const matchHtml = (r, m) => {
@@ -479,7 +535,7 @@ function renderBracket() {
       else if (match.winner) cls += ' loser';
       const label = pl ? escapeHtml(pl.name) : 'a definir';
       const clickable = pl && match.a && match.b;
-      h += `<div class="${cls}" ${clickable ? `data-r="${r}" data-m="${m}" data-s="${side}"` : ''} title="${pl ? escapeHtml(pl.name) : ''}"><span class="seed">${pl ? pl.seed : ''}</span><span>${label}</span></div>`;
+      h += `<div class="${cls}" ${clickable ? `data-r="${r}" data-m="${m}" data-s="${side}"` : ''} title="${pl ? escapeHtml(pl.name) : ''}"><span class="seed">${pl ? escapeHtml(String(pl.seed)) : ''}</span><span>${label}</span></div>`;
     });
     return h + `</div>`;
   };
@@ -507,7 +563,7 @@ function renderBracket() {
 
 $('bracket').addEventListener('click', e => {
   const s = e.target.closest('.slot[data-r]');
-  if (!s) return;
+  if (!s || isViewer()) return;   // viewers can only watch
   setWinner(+s.dataset.r, +s.dataset.m, s.dataset.s);
 });
 
@@ -518,7 +574,176 @@ function resetResults() {
   saveBracket(); renderBracket();
 }
 
-function saveBracket() { store.set('bracket', bracket); }
+function saveBracket() {
+  if (isViewer()) return;          // a viewer never overwrites their own saved bracket
+  store.set('bracket', bracket);
+  broadcast();
+}
+
+/* =================================================
+   SESSÃO AO VIVO (peer-to-peer via PeerJS)
+   The creator's browser is the host and the only source of truth.
+   Viewers connect to it with the code and only ever receive state;
+   anything a viewer sends is ignored.
+================================================= */
+const live = { role: null, code: null, peer: null, conns: [], conn: null, retry: null, idTries: 0 };
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const newCode = () => Array.from({ length: 6 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
+const peerId = code => 'roleta-e-chaves-v1-' + code;
+function isViewer() { return live.role === 'viewer'; }
+const statePayload = () => ({ type: 'state', bracket });
+const shareLink = () => location.origin + location.pathname + '?s=' + live.code;
+
+function peerAvailable() {
+  if (typeof Peer === 'undefined') { alert('Não foi possível carregar o serviço de sessão ao vivo. Verifique sua internet e recarregue a página.'); return false; }
+  return true;
+}
+
+function hostSession(code) {
+  if (!peerAvailable()) return;
+  const reuse = !!code;
+  code = code || newCode();
+  if (live.peer) live.peer.destroy();
+  Object.assign(live, { role: 'host', code, conns: [] });
+  setLiveUI('connecting');
+  const peer = new Peer(peerId(code));
+  live.peer = peer;
+  peer.on('open', () => { live.idTries = 0; store.set('hostCode', code); setLiveUI('host'); });
+  peer.on('connection', conn => {
+    conn.on('open', () => { live.conns.push(conn); conn.send(statePayload()); setLiveUI('host'); });
+    conn.on('close', () => { live.conns = live.conns.filter(c => c !== conn); setLiveUI('host'); });
+    // conn 'data' is intentionally not handled: viewers cannot change anything
+  });
+  peer.on('disconnected', () => { if (live.peer === peer && !peer.destroyed) peer.reconnect(); });
+  peer.on('error', err => {
+    if (live.peer !== peer) return;
+    if (err.type === 'unavailable-id') {
+      peer.destroy();
+      // after a reload our old connection may still be releasing the code: retry a few times
+      if (reuse && ++live.idTries < 6) setTimeout(() => { if (live.role === 'host') hostSession(code); }, 2500);
+      else { live.idTries = 0; hostSession(); }
+    } else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(err.type)) {
+      setLiveUI('host-offline');
+      setTimeout(() => { if (live.peer === peer && live.role === 'host') hostSession(code); }, 4000);
+    }
+  });
+}
+
+function broadcast() {
+  if (live.role !== 'host') return;
+  const msg = statePayload();
+  live.conns.forEach(c => { if (c.open) c.send(msg); });
+}
+
+function joinSession(code) {
+  code = (code || '').trim().toUpperCase();
+  if (!/^[A-Z0-9]{6}$/.test(code)) { alert('O código tem 6 letras/números.'); return; }
+  if (!peerAvailable()) return;
+  if (live.role === 'host' && !confirm('Isso vai encerrar a sua sessão atual. Continuar?')) return;
+  stopPeer();
+  Object.assign(live, { role: 'viewer', code });
+  bracket = null; renderBracket();
+  setLiveUI('connecting');
+  showTab('chaves');
+  history.replaceState(null, '', '?s=' + code);
+  const peer = new Peer();
+  live.peer = peer;
+  peer.on('open', () => connectToHost());
+  peer.on('disconnected', () => { if (live.peer === peer && !peer.destroyed) peer.reconnect(); });
+  peer.on('error', err => {
+    if (live.peer !== peer) return;
+    if (err.type === 'peer-unavailable') { setLiveUI('waiting'); scheduleRetry(); }
+    else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(err.type)) { setLiveUI('waiting'); scheduleRetry(); }
+  });
+}
+
+function connectToHost() {
+  if (!isViewer() || !live.peer || live.peer.destroyed) return;
+  const conn = live.peer.connect(peerId(live.code), { reliable: true });
+  live.conn = conn;
+  conn.on('open', () => setLiveUI('viewer'));
+  conn.on('data', d => {
+    if (!isViewer() || !d) return;
+    if (d.type === 'state') { bracket = sanitizeBracket(d.bracket); renderBracket(); setLiveUI('viewer'); }
+    if (d.type === 'end') { live.ended = true; setLiveUI('ended'); }
+  });
+  conn.on('close', () => { if (isViewer() && live.conn === conn && !live.ended) { setLiveUI('waiting'); scheduleRetry(); } });
+}
+
+function scheduleRetry() {
+  clearTimeout(live.retry);
+  live.retry = setTimeout(connectToHost, 3000);
+}
+
+// rebuild whatever the host sent into a clean, expected shape
+function sanitizeBracket(b) {
+  if (!b || !Array.isArray(b.rounds) || !b.rounds.length || b.rounds.length > 8) return null;
+  const pl = p => (p && typeof p.name === 'string') ? { name: p.name.slice(0, 80), seed: parseInt(p.seed, 10) || 0 } : null;
+  const rounds = b.rounds.map(r => (Array.isArray(r) ? r.slice(0, 64) : []).map(m => ({
+    a: pl(m && m.a), b: pl(m && m.b), winner: (m && (m.winner === 'a' || m.winner === 'b')) ? m.winner : null
+  })));
+  if (rounds.some(r => !r.length)) return null;
+  return { size: rounds[0].length * 2, rounds };
+}
+
+function stopPeer() {
+  clearTimeout(live.retry);
+  if (live.role === 'host') live.conns.forEach(c => { try { c.send({ type: 'end' }); } catch {} });
+  const p = live.peer;
+  live.peer = null; live.conn = null; live.conns = []; live.ended = false;
+  if (p) setTimeout(() => p.destroy(), 300);   // let the 'end' message go out
+}
+
+function leaveSession() {
+  const wasViewer = isViewer();
+  if (live.role === 'host' && !confirm('Encerrar a sessão? Quem está assistindo será desconectado.')) return;
+  stopPeer();
+  store.set('hostCode', null);
+  Object.assign(live, { role: null, code: null });
+  history.replaceState(null, '', location.pathname);
+  if (wasViewer) { bracket = loadSavedBracket(); renderBracket(); }
+  setLiveUI('off');
+}
+
+function setLiveUI(state) {
+  const on = live.role !== null;
+  $('liveOff').hidden = on; $('liveOn').hidden = !on;
+  document.querySelector('.live-card').classList.toggle('on', on && state !== 'off');
+  const viewer = isViewer();
+  $('setupCard').hidden = viewer;
+  $('viewerHint').hidden = !viewer; $('editHint').hidden = viewer;
+  $('bracket').classList.toggle('viewing', viewer);
+  if (!on) return;
+  $('liveCode').textContent = live.code || '';
+  $('leaveSession').textContent = live.role === 'host' ? 'Encerrar' : 'Sair';
+  const n = live.conns.length;
+  const msgs = {
+    connecting: ['Conectando…', 'Aguarde um instante.'],
+    host: ['<span class="dot"></span>AO VIVO', `${n} ${n === 1 ? 'pessoa assistindo' : 'pessoas assistindo'} · mantenha esta aba aberta`],
+    'host-offline': ['Sem conexão…', 'Tentando reconectar a sessão.'],
+    viewer: ['<span class="dot"></span>Assistindo ao vivo', 'Só o criador da sessão pode alterar a chave.'],
+    waiting: ['⏳ Aguardando o criador…', 'A sessão não está disponível agora. Tentando de novo a cada 3 segundos.'],
+    ended: ['Sessão encerrada', 'O criador encerrou esta sessão.']
+  };
+  const [title, sub] = msgs[state] || msgs.connecting;
+  $('liveStatus').innerHTML = title; $('liveSub').textContent = sub;
+}
+
+function loadSavedBracket() {
+  const b = store.get('bracket', null);
+  if (b && (!SIZES.includes(b.size) || b.rounds[0].some(m => !m.a || !m.b))) return null;
+  return b;
+}
+
+$('createSession').onclick = () => hostSession();
+$('joinBtn').onclick = () => joinSession($('joinCode').value);
+$('joinCode').addEventListener('keydown', e => { if (e.key === 'Enter') joinSession($('joinCode').value); });
+$('leaveSession').onclick = leaveSession;
+$('copyLink').onclick = async () => {
+  try { await navigator.clipboard.writeText(shareLink()); $('copyLink').textContent = 'Copiado ✓'; }
+  catch { prompt('Copie o link:', shareLink()); }
+  setTimeout(() => $('copyLink').textContent = 'Copiar link', 1800);
+};
 
 $('bracketNames').addEventListener('input', updateBracketCount);
 $('genBracket').onclick = () => {
@@ -530,11 +755,16 @@ $('resetResults').onclick = () => { if (confirm('Limpar todos os resultados?')) 
 /* ---------- init ---------- */
 $('wheelNames').value = store.get('wheelNames', 'Ana\nBruno\nCarla\nDiego\nEduarda\nFelipe\nGabi\nHugo');
 $('bracketNames').value = store.get('bracketNames', '');
-bracket = store.get('bracket', null);
-// discard brackets saved by the old version (with BYEs / uneven sizes)
-if (bracket && (!SIZES.includes(bracket.size) || bracket.rounds[0].some(m => !m.a || !m.b))) bracket = null;
+bracket = loadSavedBracket();   // also discards brackets from the old version (with BYEs)
 updateWheelFromText(); updateBracketCount(); renderBracket();
 showTab(store.get('tab', 'roleta'));
+setLiveUI('off');
+{
+  const joinParam = new URLSearchParams(location.search).get('s');
+  const hostCode = store.get('hostCode', null);
+  if (joinParam && joinParam.toUpperCase() !== hostCode) joinSession(joinParam);
+  else if (hostCode) { showTab('chaves'); hostSession(hostCode); }   // creator reloaded: keep the same code
+}
 document.fonts && document.fonts.ready.then(() => drawWheel());
 </script>
 </body>

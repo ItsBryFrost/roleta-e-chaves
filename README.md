@@ -14,8 +14,9 @@ Um site simples com duas ferramentas para grupos, streams, aulas, campeonatos en
 |---|---|
 | **🎯 Roleta** | Sorteia **1 ou mais pessoas de uma vez**, sem repetir ninguém no mesmo sorteio. |
 | **🏆 Chaves / Bracket** | Monta um **torneio eliminatório** (mata-mata) com 4, 8, 16, 32, 64 ou 128 participantes, e você vai marcando quem venceu até chegar ao campeão. |
+| **📡 Sessão ao vivo** | Transmite a chave em tempo real: quem tiver o **código** assiste, **só o criador altera**. |
 
-Tudo roda no seu navegador. **Nenhum dado é enviado para servidor nenhum** — os nomes ficam salvos só no seu próprio navegador.
+Tudo roda no seu navegador. Os nomes ficam salvos só no seu próprio navegador; nada é enviado para servidor nenhum (a não ser para os espectadores, quando você cria uma sessão ao vivo).
 
 ---
 
@@ -64,17 +65,44 @@ Tudo roda no seu navegador. **Nenhum dado é enviado para servidor nenhum** — 
 
 ---
 
+## 📡 Sessão ao vivo — transmitir a chave
+
+Mostre a chave em tempo real para outras pessoas (jogadores, público de uma live, grupo de amigos). **Quem tem o código assiste; só quem criou pode alterar.**
+
+### Criar uma sessão (organizador)
+
+1. Na aba **Chaves**, clique em **Criar sessão**.
+2. Aparece um **código de 6 letras** (ex.: `ULGPMT`) com a marca **🔴 AO VIVO** e quantas pessoas estão assistindo.
+3. Envie o código, ou clique em **Copiar link** e mande o link (ex.: `https://itsbryfrost.github.io/roleta-e-chaves/?s=ULGPMT`).
+4. Monte e vá marcando a chave normalmente. Cada mudança aparece na hora para quem está assistindo.
+5. Clique em **Encerrar** para finalizar. Quem estiver assistindo recebe o aviso "Sessão encerrada".
+
+### Assistir (espectador)
+
+- Abra o link recebido, **ou** digite o código no campo da aba **Chaves** e clique em **Entrar**.
+- A chave aparece em modo somente leitura e se atualiza sozinha. Clique em **Sair** para voltar à sua própria chave (ela não é apagada).
+
+### Bom saber
+
+- **Só o criador altera.** O navegador do criador é a única fonte da chave; o que os espectadores enviam é ignorado.
+- **O criador precisa manter a aba aberta.** A sessão funciona direto entre os navegadores (peer-to-peer, via [PeerJS](https://peerjs.com/)), sem servidor próprio. Se a aba do criador fechar, os espectadores ficam em "Aguardando o criador…" e reconectam sozinhos quando ele voltar.
+- **Recarregar não perde a sessão.** Se o criador recarregar a página, a sessão volta com o **mesmo código**.
+- Em algumas redes muito restritas (Wi-Fi corporativo, alguns 4G) a conexão direta pode falhar.
+- Não precisa de conta nem cadastro.
+
+---
+
 ## 💾 Seus dados
 
 - Os nomes da roleta, os nomes das chaves e a chave em andamento ficam salvos **no seu navegador** (`localStorage`). Se você fechar e abrir de novo, continua de onde parou.
-- Nada vai para a internet. Em outro computador ou outro navegador, a lista começa vazia.
+- Nada vai para a internet, **exceto durante uma sessão ao vivo**: aí a chave (nomes e resultados) é enviada direto do navegador do criador para quem entrou com o código. Em outro computador ou outro navegador, a lista começa vazia.
 - Para começar do zero, basta apagar os nomes da caixa (ou limpar os dados do site no navegador).
 
 ---
 
 ## 🛠️ Detalhes técnicos
 
-- **Um único arquivo** (`index.html`) com HTML, CSS e JavaScript puro — sem frameworks, sem build, sem dependências (só a fonte *Space Grotesk* do Google Fonts).
+- **Um único arquivo** (`index.html`) com HTML, CSS e JavaScript puro — sem frameworks e sem build. Dependências externas: a fonte *Space Grotesk* (Google Fonts) e o [PeerJS](https://peerjs.com/) 1.5.4 (cdnjs) para as sessões ao vivo, usando o servidor público gratuito do PeerJS só para os navegadores se encontrarem.
 - Hospedado de graça no **GitHub Pages** a partir da branch `main`.
 - Funciona no celular e no computador.
 
@@ -97,4 +125,4 @@ Qualquer commit enviado para a branch `main` é publicado automaticamente pelo G
 
 ## English (short)
 
-**Roleta & Chaves** is a free, client-side web app with two tools: a **spinning wheel picker** that can draw one or several people at once without repeats, and a **single-elimination tournament bracket** for exactly 4/8/16/32/64/128 entrants (no byes), laid out on two sides meeting at the final. Click a name to advance the winner; click the other name to correct. Everything is stored locally in your browser. Live at https://itsbryfrost.github.io/roleta-e-chaves/
+**Roleta & Chaves** is a free, client-side web app with two tools: a **spinning wheel picker** that can draw one or several people at once without repeats, and a **single-elimination tournament bracket** for exactly 4/8/16/32/64/128 entrants (no byes), laid out on two sides meeting at the final. Click a name to advance the winner; click the other name to correct. **Live sessions** let you share a 6-letter code so others watch the bracket update in real time while only the creator can edit (peer-to-peer via PeerJS; the creator keeps their tab open). Everything else is stored locally in your browser. Live at https://itsbryfrost.github.io/roleta-e-chaves/
